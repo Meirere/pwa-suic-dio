@@ -14,95 +14,151 @@
 <script src="jspdf.min.js"></script>
 
 <style>
-body{
-  font-family:Arial, sans-serif;
-  padding:15px;
-  background:#f5f5f5;
-}
-.foto-container{
-  margin-top:20px;
-}
-
-#fotoPreview{
-  display:none;
-  width:100%;
-  max-height:400px;
-  object-fit:contain;
-  margin-top:10px;
-  border-radius:8px;
-  border:1px solid #ccc;
-  background:white;
+/* Página e títulos */
+body {
+  font-family: Arial, sans-serif;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 28px;
+  background: #f3f6fa;
+  color: #182638;
 }
 
-.acoes-foto{
-  display:none;
-  gap:10px;
-  margin-top:10px;
+.titulo-formulario {
+  margin: 4px 0 18px;
+  color: #092e61;
+  font-size: clamp(24px, 5vw, 32px);
+  line-height: 1.2;
+  text-align: center;
 }
 
-.acoes-foto button{
-  flex:1;
+h2 {
+  margin-top: 20px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #484e57;
+  color: white;
 }
 
-.btn-excluir-foto{
-  background:#dc3545;
+body > h2 {
+  margin: 28px 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 18px;
 }
 
-.btn-refazer-foto{
-  background:#6c757d;
-}
-  
-h2{
-  margin-top:20px;
-  background:#0d6efd;
-  color:white;
-  padding:12px;
-  border-radius:6px;
+body > h2:first-of-type {
+  margin-top: 0;
 }
 
-label{
-  display:block;
-  margin-top:12px;
-  font-weight:bold;
+/* Campos do formulário */
+label {
+  display: block;
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: bold;
 }
 
 input,
 select,
-textarea{
-  width:100%;
-  padding:10px;
-  margin:5px 0;
-  box-sizing:border-box;
-  border-radius:6px;
-  border:1px solid #ccc;
-  font-size:16px;
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
 }
 
-textarea{
-  min-height:80px;
+input:not([type="file"]),
+select,
+textarea {
+  min-height: 46px;
+  margin: 6px 0 2px;
+  padding: 10px 12px;
+  border: 1px solid #9caac0;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font-family: inherit;
 }
 
-button{
-  width:100%;
-  padding:15px;
-  margin-top:10px;
-  background:#0d6efd;
-  color:white;
-  border:none;
-  font-size:16px;
-  border-radius:8px;
-  cursor:pointer;
+input[type="file"] {
+  margin: 5px 0;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
 }
 
-.btn-limpar{
-  background:#6c757d;
+textarea {
+  min-height: 96px;
+  resize: vertical;
 }
 
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #0d6efd;
+  outline: 2px solid #0d6efd;
+  outline-offset: 1px;
+}
+
+/* Botões */
+button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  background: #040338;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.btn-gerar-pdf {
+  background: #b80000;
+  color: #fff;
+}
+
+.btn-limpar,
+.btn-refazer-foto {
+  background: #6c757d;
+}
+
+.btn-excluir-foto {
+  background: #dc3545;
+}
+
+/* Registro fotográfico */
+.foto-container {
+  margin-top: 20px;
+}
+
+#fotoPreview {
+  display: none;
+  width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  margin-top: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+}
+
+.acoes-foto {
+  display: none;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.acoes-foto button {
+  flex: 1;
+}
+
+/* Rodapé e janela Sobre o app */
 footer {
-  text-align: center;
   margin-top: 30px;
   color: gray;
   font-size: 12px;
+  text-align: center;
 }
 
 footer .botao-sobre {
@@ -140,13 +196,31 @@ footer .botao-sobre {
   background-color: #092e61;
   color: #fff;
 }
-
 </style>
 </head>
 
 <body>
 
+<body>
+
+<h1 class="titulo-formulario">Local de Suicídio</h1>
+
 <h2>Dados Operacionais</h2>
+
+<label for="unidadePericial">Unidade da Polícia Científica</label>
+<select id="unidadePericial">
+  <option value="">Selecione a unidade</option>
+  <option value="icpas">IC Sede – Recife</option>
+  <option value="afogadosdaingazeira">Afogados da Ingazeira</option>
+  <option value="arcoverde">Arcoverde</option>
+  <option value="caruaru">Caruaru</option>
+  <option value="garanhuns">Garanhuns</option>
+  <option value="nazaredamata">Nazaré da Mata</option>
+  <option value="ouricuri">Ouricuri</option>
+  <option value="palmares">Palmares</option>
+  <option value="petrolina">Petrolina</option>
+  <option value="salgueiro">Salgueiro</option>
+</select>
 
 <label>Hora do acionamento</label>
 <input id="horaAcionamento" type="time">
@@ -195,21 +269,6 @@ footer .botao-sobre {
 <label for="matPolicial">Matrícula do policial civil presente no local</label>
 <input id="matPolicial" type="text">
 
-
-<label for="unidadePericial">Unidade da Polícia Científica</label>
-<select id="unidadePericial">
-  <option value="">Selecione a unidade</option>
-  <option value="icpas">IC Sede – Recife</option>
-  <option value="afogadosdaingazeira">Afogados da Ingazeira</option>
-  <option value="arcoverde">Arcoverde</option>
-  <option value="caruaru">Caruaru</option>
-  <option value="garanhuns">Garanhuns</option>
-  <option value="nazaredamata">Nazaré da Mata</option>
-  <option value="ouricuri">Ouricuri</option>
-  <option value="palmares">Palmares</option>
-  <option value="petrolina">Petrolina</option>
-  <option value="salgueiro">Salgueiro</option>
-</select>
 
 <label>Circunscrição</label>
 <select id="circunscricao">
@@ -707,7 +766,7 @@ const opcoesSalgueiro = [
 
 </div>
 
-<button type="button" onclick="gerarPDF()">
+<button type="button" class="btn-gerar-pdf" onclick="gerarPDF()">
 📄 GERAR PDF
 </button>
 
@@ -1025,7 +1084,9 @@ function limparDados(){
   if(confirmar){
 
     campos.forEach(campo => {
-      localStorage.removeItem(campo.id);
+      if (campo.id !== "unidadePericial") {
+        localStorage.removeItem(campo.id);
+      }
     });
 
     alert("Dados apagados com sucesso.");
