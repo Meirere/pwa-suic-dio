@@ -1,4 +1,4 @@
-const CACHE_NAME = 'suicidio-cache-v9';
+const CACHE_NAME = 'suicidio-cache-v10';
 
 const urlsToCache = [
   './',
