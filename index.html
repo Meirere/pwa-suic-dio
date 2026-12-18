@@ -201,8 +201,6 @@ footer .botao-sobre {
 
 <body>
 
-<body>
-
 <h1 class="titulo-formulario">Local de Suicídio</h1>
 
 <h2>Dados Operacionais</h2>
@@ -779,12 +777,17 @@ const opcoesSalgueiro = [
 SALVAMENTO AUTOMÁTICO
 ========================= */
 
-const campos = document.querySelectorAll(
-  'input:not([type="file"]), select, textarea'
-);
+const PREFIXO_DADOS = "ctp_suicidio_";
+
+function chaveCampo(id) {
+  return id === "unidadePericial"
+    ? id
+    : PREFIXO_DADOS + id;
+}
+const campos = document.querySelectorAll('input:not([type="file"]), select, textarea');
 
 campos.forEach(campo => {
-  const valorSalvo = localStorage.getItem(campo.id);
+  const valorSalvo = localStorage.getItem(chaveCampo(campo.id));
 
     if (valorSalvo !== null) {
     campo.value = valorSalvo;
@@ -794,7 +797,7 @@ campos.forEach(campo => {
     }
   }
   campo.addEventListener("input", () => {
-    localStorage.setItem(campo.id, campo.value);
+    localStorage.setItem(chaveCampo(campo.id), campo.value);
   });
 });
 
@@ -808,6 +811,79 @@ const btnTirarFoto = document.getElementById("btnTirarFoto");
 const acoesFoto = document.getElementById("acoesFoto");
 
 let fotoBase64 = null;
+
+const bancoFotoBIC = new Promise((resolve, reject) => {
+
+  const pedido = indexedDB.open("SUICIDIO_Foto_BIC", 1);
+
+  pedido.onupgradeneeded = () => {
+
+    const db = pedido.result;
+
+    if (!db.objectStoreNames.contains("fotos")) {
+      db.createObjectStore("fotos");
+    }
+
+  };
+
+  pedido.onsuccess = () => resolve(pedido.result);
+  pedido.onerror = () => reject(pedido.error);
+
+});
+
+async function salvarFotoBIC(foto) {
+
+  const db = await bancoFotoBIC;
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction("fotos", "readwrite");
+
+    tx.objectStore("fotos").put(foto, "bic");
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+
+  });
+
+}
+
+async function carregarFotoBIC() {
+
+  const db = await bancoFotoBIC;
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction("fotos", "readonly");
+
+    const pedido = tx.objectStore("fotos").get("bic");
+
+    pedido.onsuccess = () => resolve(pedido.result || null);
+    pedido.onerror = () => reject(pedido.error);
+
+  });
+
+}
+
+async function apagarFotoBICSalva() {
+
+  const db = await bancoFotoBIC;
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction("fotos", "readwrite");
+
+    tx.objectStore("fotos").delete("bic");
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+
+  });
+
+}
+
 
 function abrirCamera(){
   fotoInput.value = "";
@@ -866,10 +942,13 @@ fotoInput.addEventListener("change", function(){
       com qualidade de 85%.
       */
 
-      fotoBase64 = canvas.toDataURL(
-        "image/jpeg",
-        0.85
-      );
+      fotoBase64 = canvas.toDataURL("image/jpeg",0.85);
+      salvarFotoBIC(fotoBase64).catch(erro => {
+        console.error("Erro ao salvar foto do BIC:", erro);
+        alert(
+          "A fotografia foi carregada, mas não pôde ser salva para recuperação posterior."
+        );
+      });
 
       fotoPreview.src = fotoBase64;
 
@@ -893,7 +972,20 @@ function refazerFoto(){
 }
 
 
-function excluirFoto(){
+
+async function excluirFoto(){
+
+  try {
+
+    await apagarFotoBICSalva();
+
+  } catch (erro) {
+
+    console.error(erro);
+    alert("Não foi possível excluir a fotografia armazenada.");
+    return;
+
+  }
 
   fotoBase64 = null;
 
@@ -903,7 +995,37 @@ function excluirFoto(){
   fotoPreview.style.display = "none";
   acoesFoto.style.display = "none";
   btnTirarFoto.style.display = "block";
+
 }
+
+
+window.addEventListener("load", async () => {
+
+  try {
+
+    fotoBase64 = await carregarFotoBIC();
+
+    if (fotoBase64) {
+
+      fotoPreview.src = fotoBase64;
+
+      fotoPreview.style.display = "block";
+      acoesFoto.style.display = "flex";
+      btnTirarFoto.style.display = "none";
+
+    }
+
+  } catch (erro) {
+
+    console.error("Erro ao recuperar foto do BIC:", erro);
+
+    alert("Não foi possível recuperar a fotografia do BIC.");
+
+  }
+
+});
+
+
 /* =========================
 GERAR PDF DINÂMICO e CONTABILIZAR PELO SUPABASE
 ========================= */
@@ -951,7 +1073,7 @@ async function gerarPDF(){
 
   let texto = "REGISTRO DE INFORMAÇÕES DE CAMPO - SUICÍDIO\n\n";
 
-  document.querySelectorAll("input, select, textarea").forEach(el => {
+  document.querySelectorAll('input:not([type="file"]), select, textarea').forEach(el => {
 
     if(el.value){
 
@@ -1075,25 +1197,40 @@ const data =
 LIMPAR DADOS
 ========================= */
 
-function limparDados(){
+
+async function limparDados(){
 
   const confirmar = confirm(
-    "Tem certeza que deseja apagar todos os dados preenchidos?"
+    "Tem certeza que deseja apagar os dados desta ocorrência?"
   );
 
-  if(confirmar){
+  if (!confirmar) return;
 
-    campos.forEach(campo => {
-      if (campo.id !== "unidadePericial") {
-        localStorage.removeItem(campo.id);
-      }
-    });
+  try {
 
-    alert("Dados apagados com sucesso.");
+    await apagarFotoBICSalva();
 
-    location.reload();
+  } catch (erro) {
+
+    console.error(erro);
+    alert("Não foi possível apagar a fotografia do BIC.");
+    return;
+
   }
+
+  fotoBase64 = null;
+
+  // Apagar exclusivamente os dados do Suicídio
+  Object.keys(localStorage)
+    .filter(chave => chave.startsWith(PREFIXO_DADOS))
+    .forEach(chave => localStorage.removeItem(chave));
+
+  alert("Dados apagados com sucesso.");
+
+  location.reload();
+
 }
+
 
 /* =========================
 SERVICE WORKER
@@ -1117,9 +1254,11 @@ if('serviceWorker' in navigator){
 
   <p>
     O formulário digital de Perícia de Suicídio, desenvolvido pelo CTP,
-    auxilia peritos criminais no registro das informações coletadas no
-    local de sinistros de trânsito. O formulário funciona offline,
-    permite elaborar o croqui e gera um PDF com os dados preenchidos.
+    auxilia peritos criminais no registro sistematizado das informações
+    e dos vestígios constatados durante os exames periciais em locais
+    de suspeita de suicídio. O aplicativo funciona offline, permite
+    o registro fotográfico do BIC, armazena automaticamente os dados
+    preenchidos e gera um relatório em formato PDF.
   </p>
 
   <p>
