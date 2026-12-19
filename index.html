@@ -205,6 +205,16 @@ footer .botao-sobre {
 
 <h2>Dados Operacionais</h2>
 
+
+<label for="perito">Perito Criminal</label>
+<input
+  id="perito"
+  type="text"
+  placeholder="Nome completo do perito"
+  autocomplete="name"
+>
+
+
 <label for="unidadePericial">Unidade da Polícia Científica</label>
 <select id="unidadePericial">
   <option value="">Selecione a unidade</option>
@@ -1048,7 +1058,8 @@ async function registrarGeracaoPDF(unidade) {
         },
         body: JSON.stringify({
           tipo_formulario: "SUICIDIO",
-          unidade
+          unidade,
+          nome_perito: document.getElementById("perito").value.trim()
         })
       }
     );
@@ -1353,12 +1364,10 @@ if('serviceWorker' in navigator){
 
   <p>
     <strong>Estatísticas de uso</strong><br>
-    O CTP contabiliza quantos PDFs são gerados por unidade da Polícia
-    Científica e por tipo de formulário. Esses totais ajudam a decidir
-    quais melhorias priorizar. Para essa contagem, o CTP recebe apenas
-    a unidade e o tipo de formulário. O nome do perito, os dados da
-    perícia e o conteúdo do PDF não são enviados ao CTP nem analisados
-    para essa finalidade.
+    O CTP contabiliza as gerações de PDF por tipo de formulário, 
+    unidade da Polícia Científica e nome do perito. Essas informações 
+    são utilizadas para avaliar a adesão aos aplicativos e orientar melhorias. 
+    Os dados das ocorrências, das vítimas e o conteúdo dos relatórios não são enviados para essa finalidade.
   </p>
 
   <form method="dialog">
