@@ -1,10 +1,10 @@
 
 /* ==========================================
    SERVICE WORKER - SUICÍDIO
-   VERSÃO 11
+   VERSÃO 12
    ========================================== */
 
-const CACHE_NAME = 'suicidio-cache-v11';
+const CACHE_NAME = 'suicidio-cache-v12';
 
 const urlsToCache = [
   './',
