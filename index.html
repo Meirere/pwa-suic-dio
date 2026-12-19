@@ -765,7 +765,7 @@ const opcoesSalgueiro = [
 </div>
 
 <button type="button" class="btn-gerar-pdf" onclick="gerarPDF()">
-📄 GERAR PDF
+📤 GERAR E COMPARTILHAR PDF
 </button>
 
 <button type="button" class="btn-limpar" onclick="limparDados()">
@@ -1180,19 +1180,109 @@ if(fotoBase64){
 const data =
   document.getElementById("data").value || "sem_data";
 
-  const unidade = document.getElementById("unidadePericial").value;
+const unidade = document.getElementById("unidadePericial").value;
+const nomeArquivo = `registro_suicidio_${data}.pdf`;
 
-  try {
-    await doc.save(`registro_suicidio_${data}.pdf`, {
-      returnPromise: true
-    });
-  } catch {
-    alert("Não foi possível gerar o PDF.");
+let blob;
+
+try {
+  // Gera o PDF em memória, sem iniciar um download.
+  blob = doc.output("blob");
+
+  if (!(blob instanceof Blob)) {
+    throw new Error("A biblioteca não retornou um PDF válido.");
+  }
+} catch (erro) {
+  console.error("Erro ao gerar PDF:", erro);
+  alert("Não foi possível gerar o PDF.");
+  return;
+}
+
+// Mantém a contabilização atual: uma chamada por PDF gerado.
+void registrarGeracaoPDF(unidade);
+
+const urlPDF = URL.createObjectURL(blob);
+
+function abrirPDFParaVisualizacao() {
+  const janela = window.open(urlPDF, "_blank");
+
+  // Se o navegador bloquear a nova janela, oferece um link explícito.
+  if (!janela) {
+    const aviso = document.createElement("p");
+    aviso.textContent =
+      "O compartilhamento não está disponível neste momento. Toque no link abaixo para visualizar o PDF.";
+    aviso.style.marginTop = "16px";
+
+    const link = document.createElement("a");
+    link.href = urlPDF;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = `Abrir ${nomeArquivo}`;
+    link.style.display = "block";
+    link.style.padding = "14px";
+    link.style.margin = "10px 0";
+    link.style.background = "#092e61";
+    link.style.color = "#fff";
+    link.style.textAlign = "center";
+    link.style.borderRadius = "8px";
+
+    document.body.append(aviso, link);
+    link.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+let arquivoPDF;
+
+try {
+  arquivoPDF = new File(
+    [blob],
+    nomeArquivo,
+    { type: "application/pdf" }
+  );
+} catch (erro) {
+  console.warn("Não foi possível criar o arquivo para compartilhamento:", erro);
+  abrirPDFParaVisualizacao();
+  return;
+}
+
+// Verifica suporte ao compartilhamento de arquivos, não apenas de texto.
+let compartilhamentoDisponivel = false;
+
+try {
+  compartilhamentoDisponivel =
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [arquivoPDF] });
+} catch (erro) {
+  console.warn("Não foi possível verificar o compartilhamento:", erro);
+}
+
+if (!compartilhamentoDisponivel) {
+  abrirPDFParaVisualizacao();
+  return;
+}
+
+try {
+  // A chamada ocorre diretamente no fluxo iniciado pelo clique do usuário.
+  await navigator.share({
+    files: [arquivoPDF],
+    title: "Registro de informações de campo - Suicídio"
+  });
+
+} catch (erro) {
+  // Cancelar a folha de compartilhamento é uma ação normal do usuário.
+  if (erro && erro.name === "AbortError") {
     return;
   }
 
-  void registrarGeracaoPDF(unidade);
+  console.error("Falha ao compartilhar o PDF:", erro);
+  alert(
+    "Não foi possível compartilhar o PDF. Ele será disponibilizado para visualização."
+  );
+  abrirPDFParaVisualizacao();
 }
+}
+
 /* =========================
 LIMPAR DADOS
 ========================= */
